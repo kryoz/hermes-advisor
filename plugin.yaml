@@ -23,7 +23,7 @@ config_schema:
     description: "Optional API base URL override for the advisor provider (e.g. https://api.z.ai/api/coding/paas/v4 for a Z.AI coding-plan key; empty uses the provider default / auto-detected endpoint)."
   review_interval:
     type: int
-    default: 5
+    default: 1
   continue_severity:
     type: str
     default: "blocker"
