@@ -15,6 +15,7 @@ import os
 import re
 import threading
 import unicodedata
+from contextvars import copy_context
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -420,8 +421,13 @@ class AdvisorPlugin:
             delta = state.pending
             state.pending = []
             state.reviewing = True
+        logger.info("hermes-advisor: review started for session %s (eligible %d)", session_id, state.eligible)
+        # Secret scope is a contextvar set per-turn in the caller thread; a plain
+        # threading.Thread starts with an empty context, so get_secret() in call_llm
+        # raises UnscopedSecretError under multiplexing. Carry the caller's context.
+        ctx = copy_context()
         thread = threading.Thread(
-            target=self._review, args=(session_id, delta), daemon=True,
+            target=lambda: ctx.run(self._review, session_id, delta), daemon=True,
             name=f"hermes-advisor-{session_id}",
         )
         thread.start()
@@ -433,7 +439,7 @@ class AdvisorPlugin:
                 return
             self._run_review(session_id, rendered)
         except Exception as exc:  # review must never break the main agent
-            logger.debug("hermes-advisor review error: %s", exc)
+            logger.info("hermes-advisor review error: %s", exc)
         finally:
             state = self._state(session_id)
             with state.lock:
@@ -465,7 +471,7 @@ class AdvisorPlugin:
                     timeout=120,
                 )
             except Exception as exc:
-                logger.debug("hermes-advisor call_llm error: %s", exc)
+                logger.info("hermes-advisor call_llm error: %s", exc)
                 return
             calls = _extract_tool_calls(response)
             text = _extract_text(response)
