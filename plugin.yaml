@@ -13,6 +13,14 @@ config_schema:
   advisor_provider:
     type: str
     default: ""
+    label: "Advisor provider"
+    description: "LLM provider for the advisor review. Empty follows the main runtime. Selectable in the GUI; other providers (e.g. a custom one) can be set in config.yaml."
+    choices: ["", "zai", "openrouter", "anthropic", "openai-codex", "deepseek", "kimi-coding"]
+  advisor_base_url:
+    type: str
+    default: ""
+    label: "Advisor base URL"
+    description: "Optional API base URL override for the advisor provider (e.g. https://api.z.ai/api/coding/paas/v4 for a Z.AI coding-plan key; empty uses the provider default / auto-detected endpoint)."
   review_interval:
     type: int
     default: 5

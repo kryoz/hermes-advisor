@@ -21,11 +21,12 @@ def _load_prompt():
         return text
     # Fallback keeps the plugin working if the prompt file is missing.
     return (
-        "You are the advisor of a Hermes session: a second agent watching the main "
-        "agent's work. Review the transcript delta and report notes through the "
-        "advise tool. Silence is better than a note. severity nit is low risk, "
-        "concern is a material risk, blocker is only for an explicit contradiction, "
-        "unfinished work claimed as done, or success claimed without a check."
+        "Ты — советник сессии Hermes: второй агент, следящий за работой "
+        "основного агента. Просматривай дельту транскрипта и сообщай замечания "
+        "через инструмент advise. Молчание лучше замечания. severity nit — "
+        "низкий риск, concern — существенный риск, blocker — только для явного "
+        "противоречия, недоделанной работы, заявленной как готовая, или успеха, "
+        "заявленного без проверки."
     )
 
 

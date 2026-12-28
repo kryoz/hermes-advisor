@@ -35,6 +35,7 @@ Restart Hermes. For gateway use set
 | `enabled` | `true` | Master switch. |
 | `advisor_model` | `""` | Model for the review; empty follows the main runtime. |
 | `advisor_provider` | `""` | Provider override; empty follows the task policy. |
+| `advisor_base_url` | `""` | API base URL override for the advisor provider (e.g. `https://api.z.ai/api/coding/paas/v4` for a Z.AI coding-plan key); empty uses the provider default. Env: `ADVISOR_BASE_URL`. |
 | `review_interval` | `5` | Review every Nth completed turn. |
 | `continue_severity` | `blocker` | Minimum severity that wakes an idle session. |
 | `immune_turns` | `3` | Turns after a delivered concern/blocker during which later concerns are downgraded to `nit`. |

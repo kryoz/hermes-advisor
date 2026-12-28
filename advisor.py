@@ -50,6 +50,7 @@ class Config:
     enabled: bool = True
     model: str = ""
     provider: str = ""
+    base_url: str = ""
     review_interval: int = 5
     continue_severity: str = SEVERITY_BLOCKER
     immune_turns: int = 3
@@ -61,6 +62,7 @@ class Config:
             enabled=self.enabled,
             model=self.model,
             provider=self.provider,
+            base_url=self.base_url.strip(),
             review_interval=_clamp(self.review_interval, 1, 16),
             continue_severity=self.continue_severity if self.continue_severity in SEVERITIES else SEVERITY_BLOCKER,
             immune_turns=max(0, self.immune_turns),
@@ -103,6 +105,7 @@ def config_from(ctx_get_config=None):
         enabled=_env_flag("ADVISOR_ENABLED", bool(get("enabled", True))),
         model=os.environ.get("ADVISOR_MODEL") or str(get("advisor_model", "") or ""),
         provider=os.environ.get("ADVISOR_PROVIDER") or str(get("advisor_provider", "") or ""),
+        base_url=os.environ.get("ADVISOR_BASE_URL") or str(get("advisor_base_url", "") or ""),
         review_interval=_env_int("ADVISOR_REVIEW_INTERVAL", int(get("review_interval", 5))),
         continue_severity=os.environ.get("ADVISOR_CONTINUE_SEVERITY") or str(get("continue_severity", SEVERITY_BLOCKER)),
         immune_turns=_env_int("ADVISOR_IMMUNE_TURNS", int(get("immune_turns", 3))),
@@ -456,6 +459,7 @@ class AdvisorPlugin:
                     task="advisor",
                     provider=self.config.provider or None,
                     model=self.config.model or None,
+                    base_url=self.config.base_url or None,
                     messages=messages,
                     tools=TOOL_SCHEMAS,
                     timeout=120,

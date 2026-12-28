@@ -189,3 +189,59 @@ def test_render_note_roundtrip_shape():
     assert rendered.startswith('<advisory severity="blocker"')
     assert "stop here" in rendered
     assert rendered.endswith("</advisory>")
+
+
+def test_config_from_reads_base_url_and_env_wins(monkeypatch):
+    from advisor import config_from
+
+    monkeypatch.setenv("ADVISOR_BASE_URL", "https://api.z.ai/api/coding/paas/v4")
+    cfg = config_from(lambda key, default: {
+        "advisor_base_url": "https://example.invalid/v1",
+        "advisor_provider": "zai",
+    }.get(key, default))
+    assert cfg.base_url == "https://api.z.ai/api/coding/paas/v4"
+    assert cfg.provider == "zai"
+    monkeypatch.delenv("ADVISOR_BASE_URL")
+    cfg = config_from(lambda key, default: {"advisor_base_url": "https://example.invalid/v1"}.get(key, default))
+    assert cfg.base_url == "https://example.invalid/v1"
+
+
+def test_review_passes_base_url_to_llm_call():
+    seen = {}
+
+    def fake_llm(**kwargs):
+        seen.update(kwargs)
+        return _response_text()
+
+    plugin = make_plugin(fake_llm, lambda *a, **kw: True,
+                         review_interval=1, provider="zai",
+                         base_url="https://api.z.ai/api/coding/paas/v4")
+    plugin.on_session_start("s1")
+    plugin._run_review("s1", "[user]\nfix it")
+    assert seen["provider"] == "zai"
+    assert seen["base_url"] == "https://api.z.ai/api/coding/paas/v4"
+
+
+def test_review_passes_none_base_url_when_unset():
+    seen = {}
+
+    def fake_llm(**kwargs):
+        seen.update(kwargs)
+        return _response_text()
+
+    plugin = make_plugin(fake_llm, lambda *a, **kw: True, review_interval=1)
+    plugin.on_session_start("s1")
+    plugin._run_review("s1", "[user]\nfix it")
+    assert seen["base_url"] is None
+
+
+def test_base_url_stripped(monkeypatch):
+    from advisor import config_from
+
+    monkeypatch.setenv("ADVISOR_BASE_URL", "  https://api.z.ai/api/coding/paas/v4  ")
+    cfg = config_from(lambda key, default: default)
+    assert cfg.base_url == "https://api.z.ai/api/coding/paas/v4"
+    monkeypatch.delenv("ADVISOR_BASE_URL")
+    cfg = config_from(lambda key, default: {"advisor_base_url": "  https://example.invalid/v1  "}.get(key, default))
+    assert cfg.base_url == "https://example.invalid/v1"
+    assert Config(base_url="   ").normalized().base_url == ""
