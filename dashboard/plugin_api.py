@@ -9,9 +9,8 @@ model means "follow the main runtime".
 """
 
 from __future__ import annotations
-
 import logging
-
+from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 
 logger = logging.getLogger(__name__)
@@ -115,3 +114,49 @@ async def save_settings(request: Request):
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
     return {"ok": True, "provider": provider, "model": model}
+
+
+def _file_prompt() -> str:
+    """Default advisor prompt from ADVISOR.md next to the plugin root."""
+    try:
+        return (Path(__file__).resolve().parent.parent / "ADVISOR.md").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _saved_prompt() -> str:
+    try:
+        from hermes_cli.config import load_config_readonly
+        from hermes_cli.plugins_state import _plugin_settings_entry
+
+        entry = _plugin_settings_entry(load_config_readonly() or {}, PLUGIN_ID) or {}
+        settings = entry.get("settings")
+        return str(settings.get("advisor_prompt") or "") if isinstance(settings, dict) else ""
+    except Exception:
+        return ""
+
+
+@router.get("/prompt")
+async def get_prompt():
+    override = _saved_prompt()
+    return {"override": override, "default": _file_prompt(), "effective": override or _file_prompt()}
+
+
+@router.post("/prompt")
+async def save_prompt(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="JSON body required")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="JSON object required")
+    prompt = str(body.get("prompt") or "")
+    if prompt.strip() == _file_prompt():
+        prompt = ""  # identical to the file: clear the override
+    from hermes_cli.plugins_state import save_plugin_setting
+
+    try:
+        save_plugin_setting(PLUGIN_ID, ("advisor_prompt",), prompt)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    return {"ok": True, "prompt": prompt}

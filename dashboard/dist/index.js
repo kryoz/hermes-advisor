@@ -65,6 +65,15 @@
     var statusState = useState("");
     var status = statusState[0];
     var setStatus = statusState[1];
+    var promptState = useState("");
+    var prompt = promptState[0];
+    var setPrompt = promptState[1];
+    var promptDefaultState = useState("");
+    var promptDefault = promptDefaultState[0];
+    var setPromptDefault = promptDefaultState[1];
+    var promptStatusState = useState("");
+    var promptStatus = promptStatusState[0];
+    var setPromptStatus = promptStatusState[1];
 
     function loadModels(slug, savedModel) {
       if (!slug) {
@@ -98,11 +107,15 @@
       Promise.all([
         fetch(API + "/settings").then(function (r) { return r.json(); }),
         fetch(API + "/providers").then(function (r) { return r.json(); }),
+        fetch(API + "/prompt").then(function (r) { return r.json(); }),
       ]).then(function (results) {
         var settings = results[0] || {};
         var list = Array.isArray(results[1]) ? results[1] : [];
+        var promptData = results[2] || {};
         setSaved(settings);
         setProviders(list);
+        setPrompt(promptData.effective || "");
+        setPromptDefault(promptData.default || "");
         if (settings.provider) {
           setProvider(settings.provider);
           loadModels(settings.provider, settings.model || "");
@@ -148,6 +161,25 @@
       }).then(function () { setSaving(false); });
     }
 
+    function onSavePrompt() {
+      fetch(API + "/prompt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: prompt }),
+      }).then(function (r) {
+        return r.json().then(function (body) { return { ok: r.ok, body: body }; });
+      }).then(function (res) {
+        if (res.ok) {
+          setPromptStatus(prompt.trim() === "" || prompt.trim() === promptDefault
+            ? "Saved. The advisor uses the ADVISOR.md default."
+            : "Saved. Takes effect on the next plugin load.");
+        } else {
+          setPromptStatus("Save failed: " + (res.body.detail || "unknown error"));
+        }
+      }).catch(function () {
+        setPromptStatus("Save failed: network error.");
+      });
+    }
     var savedNotListed = saved && saved.provider &&
       providers.every(function (p) { return p.id !== saved.provider; });
 
@@ -202,7 +234,24 @@
                 }, saving ? "Saving..." : "Save"),
                 h(Button, { variant: "outline", onClick: loadAll }, "Refresh providers")
               ),
-              status ? h("p", { className: "text-sm" }, status) : null
+              status ? h("p", { className: "text-sm" }, status) : null,
+              h("div", { className: "flex flex-col gap-1" },
+                h("h3", null, "Advisor prompt"),
+                h("p", { className: "text-sm opacity-70" },
+                  "System prompt for the advisor review. Empty (or identical to the default) uses ADVISOR.md."),
+                h("textarea", {
+                  value: prompt,
+                  onChange: function (e) { setPrompt(e.target.value); },
+                  rows: 12,
+                  className: "w-full font-mono text-sm",
+                  style: { minHeight: "240px" },
+                }),
+                h("div", { className: "flex items-center gap-2" },
+                  h(Button, { onClick: onSavePrompt }, "Save prompt"),
+                  h(Button, { variant: "outline", onClick: function () { setPrompt(promptDefault); } }, "Reset to default")
+                ),
+                promptStatus ? h("p", { className: "text-sm" }, promptStatus) : null
+              )
             )
       )
     );

@@ -1,5 +1,5 @@
 name: hermes-advisor
-version: 0.1.2
+version: 0.1.3
 description: "Second-agent reviewer for Hermes: reviews each completed turn's transcript delta with a read-only model and reports nit/concern/blocker notes back to the main agent."
 author: "ksh"
 requires_hermes: ">=1.0.3"
@@ -46,7 +46,7 @@ config_schema:
         хуже, чем отсутствие замечания: большинство дельт не заслуживают ни одного
         вызова advise.
     label: "Advisor prompt"
-    description: "Advisor system prompt, editable in the plugin settings GUI. The default duplicates ADVISOR.md; saving a value overrides the file. Empty uses ADVISOR.md. Env ADVISOR_PROMPT wins over this setting."
+    description: "Advisor system prompt. Edit it as a multi-line textarea in the Advisor dashboard tab (/advisor); the standard settings form only has a single-line field. The default duplicates ADVISOR.md; saving a value overrides the file. Empty uses ADVISOR.md. Env ADVISOR_PROMPT wins over this setting."
   review_interval:
     type: int
     default: 1

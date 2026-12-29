@@ -101,6 +101,39 @@ def _run(coro):
     return asyncio.run(coro)
 
 
+def test_prompt_returns_override_and_default(monkeypatch):
+    saved = {"plugins": {"entries": {"hermes-advisor": {"settings": {
+        "advisor_prompt": "custom prompt"}}}}}
+    module, _ = _load_plugin_api(monkeypatch, providers=[], models_by_provider={}, saved=saved)
+    result = _run(module.get_prompt())
+    assert result["override"] == "custom prompt"
+    assert result["default"]  # ADVISOR.md content
+    assert result["effective"] == "custom prompt"
+
+
+def test_prompt_save_clears_override_when_equal_to_default(monkeypatch):
+    module, writes = _load_plugin_api(monkeypatch, providers=[], models_by_provider={})
+    default = module._file_prompt()
+
+    class Req:
+        async def json(self):
+            return {"prompt": default}
+
+    assert _run(module.save_prompt(Req())) == {"ok": True, "prompt": ""}
+    assert writes == [("hermes-advisor", ("advisor_prompt",), "")]
+
+
+def test_prompt_save_stores_custom_value(monkeypatch):
+    module, writes = _load_plugin_api(monkeypatch, providers=[], models_by_provider={})
+
+    class Req:
+        async def json(self):
+            return {"prompt": "  be brief  "}
+
+    assert _run(module.save_prompt(Req())) == {"ok": True, "prompt": "  be brief  "}
+    assert writes == [("hermes-advisor", ("advisor_prompt",), "  be brief  ")]
+
+
 def test_list_providers_returns_live_rows(monkeypatch):
     rows = [
         SimpleNamespace(id="zai", label="Z.AI", custom=False, model_count=3),
