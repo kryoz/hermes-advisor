@@ -47,11 +47,13 @@ def _clamp(value, low, high):
 
 
 @dataclass
+@dataclass
 class Config:
     enabled: bool = True
     model: str = ""
     provider: str = ""
     base_url: str = ""
+    prompt: str = ""
     review_interval: int = 5
     continue_severity: str = SEVERITY_BLOCKER
     immune_turns: int = 3
@@ -64,6 +66,7 @@ class Config:
             model=self.model,
             provider=self.provider,
             base_url=self.base_url.strip(),
+            prompt=self.prompt.strip(),
             review_interval=_clamp(self.review_interval, 1, 16),
             continue_severity=self.continue_severity if self.continue_severity in SEVERITIES else SEVERITY_BLOCKER,
             immune_turns=max(0, self.immune_turns),
@@ -107,6 +110,7 @@ def config_from(ctx_get_config=None):
         model=os.environ.get("ADVISOR_MODEL") or str(get("advisor_model", "") or ""),
         provider=os.environ.get("ADVISOR_PROVIDER") or str(get("advisor_provider", "") or ""),
         base_url=os.environ.get("ADVISOR_BASE_URL") or str(get("advisor_base_url", "") or ""),
+        prompt=os.environ.get("ADVISOR_PROMPT") or str(get("advisor_prompt", "") or ""),
         review_interval=_env_int("ADVISOR_REVIEW_INTERVAL", int(get("review_interval", 5))),
         continue_severity=os.environ.get("ADVISOR_CONTINUE_SEVERITY") or str(get("continue_severity", SEVERITY_BLOCKER)),
         immune_turns=_env_int("ADVISOR_IMMUNE_TURNS", int(get("immune_turns", 3))),
@@ -114,6 +118,30 @@ def config_from(ctx_get_config=None):
         budget_requests=_env_int("ADVISOR_BUDGET_REQUESTS", int(get("budget_requests", 12))),
     )
     return cfg.normalized()
+
+
+DEFAULT_PROMPT = (
+    "Ты — советник сессии Hermes: второй агент, следящий за работой "
+    "основного агента. Просматривай дельту транскрипта и сообщай замечания "
+    "через инструмент advise. Молчание лучше замечания. severity nit — "
+    "низкий риск, concern — существенный риск, blocker — только для явного "
+    "противоречия, недоделанной работы, заявленной как готовая, или успеха, "
+    "заявленного без проверки."
+)
+
+
+def load_prompt(override="", path=None):
+    """Resolve the advisor prompt: a non-empty override (from the GUI
+    ``advisor_prompt`` setting or ``ADVISOR_PROMPT``) wins over the
+    ``ADVISOR.md`` file, which wins over the built-in fallback."""
+    if override and override.strip():
+        return override.strip()
+    target = Path(path) if path else Path(__file__).resolve().parent / "ADVISOR.md"
+    try:
+        text = target.read_text(encoding="utf-8").strip()
+    except OSError:
+        text = ""
+    return text or DEFAULT_PROMPT
 
 
 def _normalize_note(note):

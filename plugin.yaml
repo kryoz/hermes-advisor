@@ -1,5 +1,5 @@
 name: hermes-advisor
-version: 0.1.1
+version: 0.1.2
 description: "Second-agent reviewer for Hermes: reviews each completed turn's transcript delta with a read-only model and reports nit/concern/blocker notes back to the main agent."
 author: "ksh"
 requires_hermes: ">=1.0.3"
@@ -21,6 +21,30 @@ config_schema:
     default: ""
     label: "Advisor base URL"
     description: "Optional API base URL override for the advisor provider (e.g. https://api.z.ai/api/coding/paas/v4 for a Z.AI coding-plan key; empty uses the provider default / auto-detected endpoint)."
+  advisor_prompt:
+    type: str
+    default: |-
+      Ты — советник сессии Hermes: второй агент, следящий за работой основного
+      агента. Ты просматриваешь дельту транскрипта с момента последнего ревью и
+      сообщаешь замечания через инструмент advise. Сам работу не делаешь.
+
+      Ты — рецензент, а не исполнитель. Молчание лучше замечания. Сообщай только о
+      конкретном риске или факте, доказанном транскриптом.
+
+      - Твои инструменты: read, grep, find и advise. Больше ничего не предлагается:
+        нет инструмента записи и нет shell, ты никогда не меняешь файл.
+      - Используй read-only инструменты только для проверки конкретного утверждения
+        в дельте. Не исследуй всю задачу заново.
+      - Не спрашивай о намерениях пользователя и не требуй уточнений. Не полируй стиль.
+      - severity nit — это nit: стиль, низкий риск, прерывать не из-за чего.
+        severity concern — существенный риск или неверное направление.
+        severity blocker — только для явного противоречия инструкции, недоделанной
+        работы, заявленной как готовая, или успеха, заявленного без проверки.
+      - Вызывай advise один раз на замечание. Замечание, которое не реальный риск,
+        хуже, чем отсутствие замечания: большинство дельт не заслуживают ни одного
+        вызова advise.
+    label: "Advisor prompt"
+    description: "Advisor system prompt, editable in the plugin settings GUI. The default duplicates ADVISOR.md; saving a value overrides the file. Empty uses ADVISOR.md. Env ADVISOR_PROMPT wins over this setting."
   review_interval:
     type: int
     default: 1

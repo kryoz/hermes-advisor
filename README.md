@@ -36,6 +36,7 @@ Restart Hermes. For gateway use set
 | `advisor_model` | `""` | Model for the review; empty follows the main runtime. |
 | `advisor_provider` | `""` | Provider override; empty follows the task policy. |
 | `advisor_base_url` | `""` | API base URL override for the advisor provider (e.g. `https://api.z.ai/api/coding/paas/v4` for a Z.AI coding-plan key); empty uses the provider default. Env: `ADVISOR_BASE_URL`. |
+| `advisor_prompt` | contents of `ADVISOR.md` | Advisor system-prompt override, editable in the plugin settings GUI; empty uses `ADVISOR.md`. Env: `ADVISOR_PROMPT`. |
 | `review_interval` | `5` | Review every Nth completed turn. |
 | `continue_severity` | `blocker` | Minimum severity that wakes an idle session. |
 | `immune_turns` | `3` | Turns after a delivered concern/blocker during which later concerns are downgraded to `nit`. |
@@ -43,7 +44,9 @@ Restart Hermes. For gateway use set
 | `budget_requests` | `12` | Max model calls per review. |
 
 The advisor prompt is `ADVISOR.md` in the plugin directory; edit it to change
-review priorities. Requires Hermes >= 1.0.3.
+review priorities, or set `advisor_prompt` in the plugin settings GUI
+(Desktop/TUI Plugins page, or `hermes plugins config hermes-advisor`) to
+override it without touching the file. Requires Hermes >= 1.0.3.
 
 ## Tests
 

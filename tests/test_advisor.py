@@ -245,3 +245,26 @@ def test_base_url_stripped(monkeypatch):
     cfg = config_from(lambda key, default: {"advisor_base_url": "  https://example.invalid/v1  "}.get(key, default))
     assert cfg.base_url == "https://example.invalid/v1"
     assert Config(base_url="   ").normalized().base_url == ""
+
+
+def test_config_from_reads_advisor_prompt_and_env_wins(monkeypatch):
+    from advisor import config_from
+
+    monkeypatch.setenv("ADVISOR_PROMPT", "env prompt")
+    cfg = config_from(lambda key, default: {"advisor_prompt": "gui prompt"}.get(key, default))
+    assert cfg.prompt == "env prompt"
+    monkeypatch.delenv("ADVISOR_PROMPT")
+    cfg = config_from(lambda key, default: {"advisor_prompt": "  gui prompt  "}.get(key, default))
+    assert cfg.prompt == "gui prompt"
+    assert config_from(lambda key, default: default).prompt == ""
+
+
+def test_load_prompt_prefers_override(tmp_path):
+    from advisor import DEFAULT_PROMPT, load_prompt
+
+    target = tmp_path / "ADVISOR.md"
+    target.write_text("file prompt\n")
+    assert load_prompt("override prompt", path=target) == "override prompt"
+    assert load_prompt("  ", path=target) == "file prompt"
+    assert load_prompt("", path=target) == "file prompt"
+    assert load_prompt("", path=tmp_path / "missing.md") == DEFAULT_PROMPT

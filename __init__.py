@@ -5,34 +5,13 @@ PluginContext: config resolution, prompt loading and the three hooks.
 """
 
 import logging
-from pathlib import Path
 
 logger = logging.getLogger(__name__)
-
-_PROMPT_FILE = Path(__file__).resolve().parent / "ADVISOR.md"
-
-
-def _load_prompt():
-    try:
-        text = _PROMPT_FILE.read_text(encoding="utf-8").strip()
-    except OSError:
-        text = ""
-    if text:
-        return text
-    # Fallback keeps the plugin working if the prompt file is missing.
-    return (
-        "Ты — советник сессии Hermes: второй агент, следящий за работой "
-        "основного агента. Просматривай дельту транскрипта и сообщай замечания "
-        "через инструмент advise. Молчание лучше замечания. severity nit — "
-        "низкий риск, concern — существенный риск, blocker — только для явного "
-        "противоречия, недоделанной работы, заявленной как готовая, или успеха, "
-        "заявленного без проверки."
-    )
 
 
 def register(ctx):
     """Plugin entry point: register the advisor hooks."""
-    from .advisor import AdvisorPlugin, config_from
+    from .advisor import AdvisorPlugin, config_from, load_prompt
 
     config = config_from(lambda key, default: ctx.get_config(key, default))
     if not config.enabled:
@@ -51,7 +30,7 @@ def register(ctx):
         config,
         llm_call=llm_call,
         inject_message=inject_message,
-        prompt_text=_load_prompt(),
+        prompt_text=load_prompt(config.prompt),
     )
 
     register_hook = getattr(ctx, "register_hook", None)
