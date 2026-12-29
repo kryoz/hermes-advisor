@@ -28,7 +28,9 @@ Restart Hermes. For gateway use set
 ## Config
 
 `plugins.entries.hermes-advisor.settings` in `config.yaml`, or env vars
-`ADVISOR_*` (env wins):
+`ADVISOR_*` (env wins). The Advisor dashboard tab (`/advisor`) lists live
+providers and models from Hermes (`ctx.models`) and saves the choice as
+`advisor_provider` / `advisor_model`; restart Hermes after changing it.
 
 | Key | Default | Meaning |
 |---|---|---|

@@ -10,11 +10,13 @@ config_schema:
   advisor_model:
     type: str
     default: ""
+    label: "Advisor model"
+    description: "Model for the review; empty follows the main runtime. Prefer the Advisor dashboard tab, which lists live providers and their models."
   advisor_provider:
     type: str
     default: ""
     label: "Advisor provider"
-    description: "LLM provider for the advisor review. Empty follows the main runtime. Selectable in the GUI; other providers (e.g. a custom one) can be set in config.yaml."
+    description: "LLM provider for the advisor review. Empty follows the main runtime. Use the Advisor dashboard tab to pick a live provider and model; the static list below is a fallback for CLI/GUI."
     choices: ["", "zai", "openrouter", "anthropic", "openai-codex", "deepseek", "kimi-coding"]
   advisor_base_url:
     type: str
