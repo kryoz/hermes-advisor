@@ -3,7 +3,7 @@
   "label": "Advisor",
   "description": "Pick a live provider and model for the advisor reviewer from the providers Hermes can actually use.",
   "icon": "Bot",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "tab": {
     "path": "/advisor",
     "position": "end"

@@ -28,7 +28,11 @@ Restart Hermes. For gateway use set
 ## Config
 
 `plugins.entries.hermes-advisor.settings` in `config.yaml`, or env vars
-`ADVISOR_*` (env wins). The Advisor dashboard tab (`/advisor`) lists live
+`ADVISOR_*` (env wins). The `/advisor` slash command is the main configurator
+(TUI, gateway, Desktop): `/advisor providers`, `/advisor models <provider>`,
+`/advisor set <provider> <model>`, `/advisor prompt` and
+`/advisor prompt set-file <path>` for a multi-line prompt. The Advisor
+dashboard tab (`/advisor`) is a deprecated alternative that lists the same live
 providers and models from Hermes (`ctx.models`) and saves the choice as
 `advisor_provider` / `advisor_model`; restart Hermes after changing it.
 

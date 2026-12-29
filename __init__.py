@@ -13,11 +13,33 @@ def register(ctx):
     """Plugin entry point: register the advisor hooks."""
     from .advisor import AdvisorPlugin, config_from, load_prompt
 
+    # /advisor works even when the review is disabled, so it is registered first.
+    register_command = getattr(ctx, "register_command", None)
+    if callable(register_command):
+        def _advisor_command(raw_args):
+            from . import slash
+
+            try:
+                return slash.handle(raw_args)
+            except Exception as exc:
+                logger.info("hermes-advisor /advisor error: %s", exc)
+                return f"advisor: {exc}"
+
+        try:
+            register_command(
+                "advisor",
+                _advisor_command,
+                description="Manage the advisor: status, providers, models, prompt.",
+                args_hint="[providers|models|set|prompt|enable|disable]",
+                busy_policy="dispatch",
+            )
+        except Exception as exc:
+            logger.warning("hermes-advisor command registration failed: %s", exc)
+
     config = config_from(lambda key, default: ctx.get_config(key, default))
     if not config.enabled:
         logger.info("hermes-advisor disabled by config")
         return
-
     def llm_call(**kwargs):
         from agent.auxiliary_client import call_llm
 
